@@ -36,7 +36,13 @@ def 정제(행들, 설정):
             continue
 
         try:
-            값 = int(원값)
+            텍스트 = 원값.strip()
+            if 텍스트.endswith("시간"):
+                값 = round(float(텍스트[:-2].strip()) * 60)
+            elif 텍스트.endswith("분"):
+                값 = round(float(텍스트[:-1].strip()))
+            else:
+                값 = int(텍스트)
         except ValueError:
             버림["숫자가 아님"] += 1
             continue
