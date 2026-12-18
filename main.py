@@ -2,13 +2,14 @@
 """기록 CSV 를 읽어 분류별로 묶어 보는 프로그램.
 
 실행
-    python3 main.py
+    python3 main.py 운동기록     (도메인 이름을 적으면 그 설정으로 실행)
+    python3 main.py              (생략하면 config.py 의 사용할_도메인)
 
-주의
-    이 코드는 어딘가 고장나 있습니다. 어디가 왜 고장났는지 찾는 것이
-    13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
+결과
+    화면에 표를 찍고, 종목별 합계를 결과.csv 로 저장한다.
 """
 import csv
+import sys
 
 import config
 
@@ -78,6 +79,15 @@ def 표_찍기(제목, 표, 단위):
         print("  %-12s %10s %s" % (분류, format(표[분류], ","), 단위))
 
 
+def 내보내기(합계, 경로="결과.csv"):
+    """분류별 합계를 새 CSV 파일로 저장한다."""
+    with open(경로, "w", encoding="utf-8-sig", newline="") as f:
+        쓰기 = csv.writer(f)
+        쓰기.writerow(["분류", "합계"])
+        for 분류, 값 in sorted(합계.items(), key=lambda x: -x[1]):
+            쓰기.writerow([분류, 값])
+
+
 def 분석하고_출력하기(남김, 설정):
     """분류별 합계 · 건수 · 최댓값과 전체 평균을 화면에 찍는다."""
     단위 = 설정["단위"]
@@ -98,7 +108,14 @@ def 분석하고_출력하기(남김, 설정):
 
 
 def main():
-    설정 = config.설정()
+    if len(sys.argv) >= 2:
+        이름 = sys.argv[1]
+        if 이름 not in config.DOMAINS:
+            print("없는 도메인입니다: %s  (가능: %s)" % (이름, ", ".join(config.DOMAINS)))
+            sys.exit(1)
+        설정 = config.DOMAINS[이름]
+    else:
+        설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
 
     행들 = 읽기(설정["파일"])
@@ -111,6 +128,10 @@ def main():
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
     분석하고_출력하기(남김, 설정)
+
+    결과 = 묶기(남김)
+    내보내기({분류: 결과[분류][0] for 분류 in 결과})
+    print("결과 저장: 결과.csv")
 
 
 if __name__ == "__main__":
